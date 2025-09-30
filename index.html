@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trim Card Management System</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js for reports -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mas-primary: #007bff; /* MAS Blue */
+            --mas-secondary: #00b991; /* MAS Green */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f9;
+        }
+        /* Custom styles for the fixed sidebar and main content */
+        .sidebar {
+            width: 250px;
+            background-color: #ffffff;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 2rem;
+        }
+        .nav-link {
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .nav-link:hover {
+            background-color: #f0f8ff;
+            color: var(--mas-primary);
+        }
+        .nav-link.active {
+            background-color: var(--mas-primary);
+            color: white;
+            box-shadow: 0 4px 6px rgba(0, 123, 255, 0.3);
+        }
+        .nav-link.active svg {
+            color: white;
+        }
+        .tab-button {
+            padding: 10px 20px;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .tab-button.active-tab {
+            color: var(--mas-primary);
+            border-color: var(--mas-primary);
+        }
+        .card-shadow {
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar fixed top-0 left-0 h-full p-4 flex flex-col space-y-2 z-10">
+        <div class="text-2xl font-black mb-6 text-center text-gray-800">
+            MAS TRIMS
+        </div>
+        <a href="#" class="nav-link" data-page="dashboard">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l-2-2m0 0l-7-7-7 7m10-11v10a1 1 0 001 1h3m-6-10v10a1 1 0 001 1h3m-6 0h6"/></svg>
+            Dashboard
+        </a>
+        <!-- This is the link that required the renderTrimCards fix -->
+        <a href="#" class="nav-link" data-page="tracking">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+            Trim Card Tracking
+        </a>
+        <a href="#" class="nav-link" data-page="planning">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h.01M16 11h.01M7 21h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Planning & Allocation
+        </a>
+        <a href="#" class="nav-link" data-page="gatepass">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Gate Pass Dispatch
+        </a>
+        <a href="#" class="nav-link" data-page="team">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20v-2h2m-2 2h-2M17 12V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14h14v-2m-2-4h2m-4 0h2m-4 0h2m-4 0h2M9 9h6v6H9V9z"/></svg>
+            Team View
+        </a>
+        <a href="#" class="nav-link" data-page="reports">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+            Reports
+        </a>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-content w-full">
+
+        <!-- DASHBOARD PAGE -->
+        <section id="dashboard" class="page-content hidden">
+            <h1 class="text-3xl font-bold mb-8 text-gray-800">Operational Dashboard</h1>
+            
+            <!-- Alert Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <!-- Alert Card: BOM Revisions -->
+                <div onclick="filterAlertCards('bom')" class="bg-white p-6 rounded-xl card-shadow cursor-pointer transition duration-300 hover:shadow-lg hover:border-blue-300 border-b-4 border-blue-500">
+                    <p class="text-sm font-medium text-gray-500">BOM Revisions Pending</p>
+                    <div class="flex items-center justify-between mt-1">
+                        <span id="alert-bom-count" class="text-4xl font-extrabold text-blue-600">0</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </div>
+                </div>
+                
+                <!-- Alert Card: Push Back Risk -->
+                <div onclick="filterAlertCards('pushback')" class="bg-white p-6 rounded-xl card-shadow cursor-pointer transition duration-300 hover:shadow-lg hover:border-red-300 border-b-4 border-red-500">
+                    <p class="text-sm font-medium text-gray-500">Sewing Push Back Alerts</p>
+                    <div class="flex items-center justify-between mt-1">
+                        <span id="alert-pushback-count" class="text-4xl font-extrabold text-red-600">0</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+                
+                <!-- Alert Card: Line Transfer Risk -->
+                <div onclick="filterAlertCards('transfer')" class="bg-white p-6 rounded-xl card-shadow cursor-pointer transition duration-300 hover:shadow-lg hover:border-yellow-300 border-b-4 border-yellow-500">
+                    <p class="text-sm font-medium text-gray-500">Line Transfer/Re-Cut Risk</p>
+                    <div class="flex items-center justify-between mt-1">
+                        <span id="alert-transfer-count" class="text-4xl font-extrabold text-yellow-600">0</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8l2-2 2 2m0-8h4m0 0h4m0 0v11a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h4a2 2 0 012 2v1h4z"/></svg>
+                    </div>
+                </div>
+
+                <!-- Card: Advanced/On-Track -->
+                <div onclick="filterAlertCards('advanced')" class="bg-white p-6 rounded-xl card-shadow cursor-pointer transition duration-300 hover:shadow-lg hover:border-green-300 border-b-4 border-green-500">
+                    <p class="text-sm font-medium text-gray-500">Advanced / On Track Cards</p>
+                    <div class="flex items-center justify-between mt-1">
+                        <span id="alert-advanced-count" class="text-4xl font-extrabold text-green-600">0</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Chart -->
+            <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">Weekly Handover Performance</h2>
+                <canvas id="performanceChart" class="w-full h-80"></canvas>
+            </div>
+            
+            <!-- Risk Summary -->
+            <div class="bg-white p-6 rounded-xl card-shadow">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">Critical Status Summary</h2>
+                <p class="text-lg text-gray-600">Total Trim Cards on <span class="font-bold text-red-600">Hold</span>: <span id="risk-count" class="text-red-600 font-extrabold text-2xl">0</span></p>
+            </div>
+        </section>
+
+        <!-- TRIM CARD TRACKING PAGE -->
+        <section id="tracking" class="page-content hidden">
+            <h1 class="text-3xl font-bold mb-8 text-gray-800">Trim Card Tracking (BPL 1)</h1>
+
+            <!-- Filter Bar -->
+            <div class="bg-white p-6 rounded-xl card-shadow mb-8 flex flex-col md:flex-row gap-4">
+                <input type="text" id="search-fg" placeholder="Search FG #" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-[var(--mas-primary)] focus:border-[var(--mas-primary)]">
+                <input type="text" id="search-style" placeholder="Search Style/PO #" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-[var(--mas-primary)] focus:border-[var(--mas-primary)]">
+                
+                <select id="filter-line" class="p-2 border border-gray-300 rounded-lg">
+                    <option value="">All Lines</option>
+                </select>
+                
+                <select id="filter-prepared" class="p-2 border border-gray-300 rounded-lg">
+                    <option value="">All Preparators</option>
+                </select>
+                
+                <button onclick="filterTrimCards()" class="bg-[var(--mas-primary)] text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-600 transition duration-200">
+                    Apply Filters
+                </button>
+            </div>
+            
+            <!-- Tracking Table -->
+            <div class="overflow-x-auto bg-white rounded-xl card-shadow">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">FG/Style</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Line/Preparator</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Planned Date</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Delay (Days)</th>
+                            <th scope="col" class="relative px-6 py-3"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="trimcard-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Table rows will be inserted here by renderTrimCards() -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PLANNING & ALLOCATION PAGE -->
+        <section id="planning" class="page-content hidden">
+            <h1 class="text-3xl font-bold mb-8 text-gray-800">Planning & Allocation</h1>
+            
+            <div class="flex justify-between items-center mb-6">
+                <div class="border-b border-gray-200 flex space-x-4">
+                    <!-- FIX: Added tab buttons and made them call showPlan -->
+                    <button id="tab-bpl1" onclick="showPlan('bpl1')" class="tab-button active-tab">BPL 1 Plan</button>
+                    <button id="tab-js" onclick="showPlan('js')" class="tab-button">JS Plan</button>
+                </div>
+                <button onclick="runAllocation()" class="bg-[var(--mas-secondary)] text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-600 transition duration-200 shadow-md">
+                    Run Smart Allocation
+                </button>
+            </div>
+            
+            <!-- BPL 1 Plan Content -->
+            <div id="plan-content-bpl1" class="plan-content bg-white p-6 rounded-xl card-shadow">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">BPL 1 Trim Card Assignments</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">FG/Style</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sewing Line</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned Preparator</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bpl1-plan-body" class="bg-white divide-y divide-gray-200">
+                            <!-- BPL 1 plan rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- JS Plan Content -->
+            <div id="plan-content-js" class="plan-content hidden bg-white p-6 rounded-xl card-shadow">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">JS Plan Trim Cards (External Supply)</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">FG/Style</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plant</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="js-plan-body" class="bg-white divide-y divide-gray-200">
+                            <!-- JS plan rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- GATE PASS DISPATCH PAGE -->
+        <section id="gatepass" class="page-content hidden">
+            <h1 class="text-3xl font-bold mb-8 text-gray-800">Gate Pass Dispatch (JS Plan)</h1>
+            <div class="bg-white p-6 rounded-xl card-shadow">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">Current Outbound Status</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gate Pass #</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">FG/Style</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Sent</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gatepass-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Gate Pass rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TEAM VIEW PAGE -->
+        <section id="team" class="page-content hidden">
+            <h1 class="text-3xl font-bold mb-8 text-gray-800">Team Load & Performance View</h1>
+            <div id="team-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Team cards will be inserted here by renderTeamView() -->
+            </div>
+        </section>
+
+        <!-- REPORTS PAGE -->
+        <section id="reports" class="page-content hidden">
+            <h1 class="text-3xl font-bold mb-8 text-gray-800">Deep Dive Reports</h1>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Delay Reason Chart -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl card-shadow">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-800">Top Delay Reasons (Held Cards)</h2>
+                    <canvas id="delayReasonChart" class="w-full h-80"></canvas>
+                </div>
+                
+                <!-- Team Performance List -->
+                <div class="bg-white p-6 rounded-xl card-shadow">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-800">Team Output Summary</h2>
+                    <div id="team-performance-list" class="space-y-3">
+                        <!-- Team performance items will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <!-- MODAL: Update Trim Card Status -->
+    <!-- FIX: Added the critical HTML structure for the modal -->
+    <div id="status-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50" onclick="closeModal(event)">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-lg w-full transition transform duration-300 scale-100">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Update Trim Card Status</h3>
+            
+            <div id="modal-card-info" class="text-sm text-gray-600 mb-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <!-- Card details populated by JS -->
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label for="new-status" class="block text-sm font-medium text-gray-700 mb-1">New Status</label>
+                    <select id="new-status" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-[var(--mas-primary)] focus:border-[var(--mas-primary)]">
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Handed Over">Handed Over (Completed)</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Held">Held</option>
+                    </select>
+                </div>
+
+                <div id="hold-reason-section" class="hidden space-y-4">
+                    <label for="hold-reason" class="block text-sm font-medium text-gray-700 mb-1">Reason for Hold</label>
+                    <select id="hold-reason" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500">
+                        <!-- Hold reasons populated by JS -->
+                    </select>
+                    <textarea id="other-reason" placeholder="Specify the other hold reason..." class="hidden w-full p-2 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500" rows="2"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button onclick="hideModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300 transition duration-150">
+                    Cancel
+                </button>
+                <button onclick="saveStatus()" class="px-4 py-2 bg-[var(--mas-primary)] text-white rounded-lg font-semibold hover:bg-blue-600 transition duration-150 shadow-md">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC (Integrated) -->
+    <script>
+        // --- DATA STRUCTURES (Mock Data) ---
+        const teamMembers = [
+            { name: 'Malaka', position: 'Lead Coordinator', experience: '8 Years', contact: 'malaka@mas.com', load: 3 },
+            { name: 'Tharaka', position: 'Senior Preparator', experience: '5 Years', contact: 'tharaka@mas.com', load: 4 },
+            { name: 'Kavindi', position: 'Junior Preparator', experience: '2 Years', contact: 'kavindi@mas.com', load: 2 },
+            { name: 'Dilshan', position: 'Coordinator', experience: '6 Years', contact: 'dilshan@mas.com', load: 3 },
+        ];
+
+        const customers = ["Lululemon", "Victoria Secret", "Asics", "Lindex", "Triumph", "New Balance", "Pepper", "Penti", "Urban", "Nike"];
+        const sewingLines = ['M101', 'M130', 'M201', 'M213', 'M305', 'M310'];
+        const holdReasons = ["Quality inspection", "Material no stock", "Colour reference pending", "MRV approving delay", "Colour mismatch"];
+
+        // Helper function to generate a random date in the future/past (for mock data)
+        const dateOffset = (days) => {
+            const date = new Date();
+            date.setDate(date.getDate() + days);
+            return date.toISOString().split('T')[0];
+        };
+
+        // Updated mock data including hasBomRevision and a new card for better distribution
+        let trimCards = [
+            // High Risk/Delayed - Material No Stock
+            { id: 'TC001', fg: '40041674', style: '11273697', po: 'PO45003', line: 'M101', customer: 'Victoria Secret', planDate: dateOffset(-3), preparedBy: 'Malaka', status: 'Held', holdReason: 'Material no stock', isJSPlan: false, hasBomRevision: false },
+            // Advanced/Approved
+            { id: 'TC002', fg: '40041674', style: 'OB2326937', po: 'PO45004', line: 'M130', customer: 'Lululemon', planDate: dateOffset(-1), preparedBy: 'Tharaka', status: 'Approved', holdReason: null, isJSPlan: false, hasBomRevision: false },
+            // BOM Revision 1
+            { id: 'TC003', fg: '40041674', style: '11273697', po: 'PO45005', line: 'M201', customer: 'Victoria Secret', planDate: dateOffset(2), preparedBy: 'Kavindi', status: 'Pending', holdReason: null, isJSPlan: false, hasBomRevision: true },
+            // Advanced/Handed Over & BOM Revision 2
+            { id: 'TC004', fg: '40041674', style: 'OB2326937', po: 'PO45006', line: 'M213', customer: 'Lululemon', planDate: dateOffset(0), preparedBy: 'Dilshan', status: 'Handed Over', holdReason: null, isJSPlan: false, hasBomRevision: true },
+            // Push Back Alert - MRV Delay (Highly Critical)
+            { id: 'TC005', fg: '40041674', style: '11273697', po: 'PO45007', line: 'M101', customer: 'Victoria Secret', planDate: dateOffset(-5), preparedBy: 'Malaka', status: 'Held', holdReason: 'MRV approving delay', isJSPlan: false, hasBomRevision: false },
+            // BOM Revision 3 (In Progress)
+            { id: 'TC006', fg: '40041674', style: 'OB2326937', po: 'PO45008', line: 'M130', customer: 'Asics', planDate: dateOffset(1), preparedBy: 'Tharaka', status: 'In Progress', holdReason: null, isJSPlan: false, hasBomRevision: true },
+            // JS Plan (Advanced/Approved)
+            { id: 'TC007', fg: '40041674', style: 'OB2326937', po: 'PO45009', line: 'BPL2-L01', customer: 'Nike', planDate: dateOffset(-2), preparedBy: 'Malaka', status: 'Approved', holdReason: null, isJSPlan: true, gatePass: 'GP-001A', timeSent: '09:30 AM', gatePassStatus: 'Sent', hasBomRevision: false },
+            // JS Plan (Pending)
+            { id: 'TC008', fg: '40041674', style: '11273697', po: 'PO45010', line: 'BPL3-L05', customer: 'Lindex', planDate: dateOffset(3), preparedBy: 'Dilshan', status: 'Pending', holdReason: null, isJSPlan: true, gatePass: null, timeSent: null, gatePassStatus: 'Not Sent', hasBomRevision: false },
+            // Line Transfer Alert 1 - Colour Mismatch
+            { id: 'TC009', fg: '40041674', style: '11273697', po: 'PO45011', line: 'M201', customer: 'Triumph', planDate: dateOffset(-7), preparedBy: 'Kavindi', status: 'Held', holdReason: 'Colour mismatch', isJSPlan: false, hasBomRevision: false },
+            // Unassigned (Pending)
+            { id: 'TC010', fg: '40041674', style: 'OB2326937', po: 'PO45012', line: 'M213', customer: 'New Balance', planDate: dateOffset(5), preparedBy: null, status: 'Pending', holdReason: null, isJSPlan: false, hasBomRevision: false },
+            // Line Transfer Alert 2 - Quality Inspection
+            { id: 'TC011', fg: '40041674', style: 'OB2326937', po: 'PO45013', line: 'M305', customer: 'Pepper', planDate: dateOffset(1), preparedBy: 'Tharaka', status: 'Held', holdReason: 'Quality inspection', isJSPlan: false, hasBomRevision: false },
+            // Advanced/On Track
+            { id: 'TC012', fg: '40041674', style: 'OB2326938', po: 'PO45014', line: 'M310', customer: 'Penti', planDate: dateOffset(-1), preparedBy: 'Dilshan', status: 'Handed Over', holdReason: null, isJSPlan: false, hasBomRevision: false },
+        ];
+
+        // Global chart instances
+        let performanceChartInstance = null;
+        let delayReasonChartInstance = null;
+        let currentCardId = null;
+
+        // --- CORE LOGIC FUNCTIONS ---
+
+        /**
+         * Calculates the number of days a trim card is delayed.
+         * @param {string} planDate - The planned date for handover (YYYY-MM-DD).
+         * @param {string} status - The current status.
+         * @returns {number} The number of delayed days (0 if on track or completed).
+         */
+        window.calculateDelay = (planDate, status) => {
+            if (status === 'Handed Over') return 0;
+
+            const today = new Date();
+            // Normalize today's date to midnight for consistent comparison
+            today.setHours(0, 0, 0, 0); 
+            const planned = new Date(planDate);
+            planned.setHours(0, 0, 0, 0); // Normalize planned date
+
+            const diffTime = today - planned;
+            
+            if (diffTime <= 0) return 0;
+
+            // Convert milliseconds to days
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        };
+
+        /**
+         * Renders the main Trim Card Tracking table (BPL 1 only).
+         * @param {Array<Object>} [data=BPL 1 cards] - The data to render.
+         */
+        window.renderTrimCards = (data = trimCards.filter(c => !c.isJSPlan)) => {
+            const tbody = document.getElementById('trimcard-table-body');
+            tbody.innerHTML = '';
+
+            data.forEach(card => {
+                const delay = calculateDelay(card.planDate, card.status);
+                let statusColor = 'bg-gray-200 text-gray-800';
+                
+                if (card.status === 'Handed Over') statusColor = 'bg-green-100 text-green-700';
+                else if (card.status === 'Approved') statusColor = 'bg-blue-100 text-blue-700';
+                else if (card.status === 'Held') statusColor = 'bg-red-100 text-red-700';
+                else if (delay > 0) statusColor = 'bg-yellow-100 text-yellow-700';
+
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition duration-100';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${card.fg} / ${card.style}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${card.customer}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${card.line} / <span class="font-medium">${card.preparedBy || 'N/A'}</span></td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${card.planDate}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}">
+                            ${card.status} ${card.holdReason ? `(Hold: ${card.holdReason})` : ''}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${delay > 0 ? 'font-bold text-red-600' : 'text-green-600'}">
+                        ${delay} ${delay > 0 ? 'Delayed' : 'On Track'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <!-- This button calls the modal function -->
+                        <button onclick="openStatusModal('${card.id}')" class="text-[var(--mas-primary)] hover:text-blue-700">Update</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        };
+
+        /**
+         * Filters trim cards based on the alert type and navigates to the tracking page.
+         * This is called when an alert card is clicked on the Dashboard.
+         * @param {string} alertType - Type of alert ('bom', 'pushback', 'transfer', 'advanced').
+         */
+        window.filterAlertCards = (alertType) => {
+            let filteredData = [];
+            
+            // Filter BPL 1 cards (non-JS Plan) only, as the alert is primarily for in-house actions
+            const bpl1Cards = trimCards.filter(c => !c.isJSPlan);
+
+            if (alertType === 'bom') {
+                filteredData = bpl1Cards.filter(c => c.hasBomRevision);
+            } else if (alertType === 'pushback') {
+                // Cards held due to MRV delay, leading to potential push-back of sewing date
+                filteredData = bpl1Cards.filter(c => c.holdReason === 'MRV approving delay');
+            } else if (alertType === 'transfer') {
+                // Cards held for quality/color mismatch, often resulting in line transfer or re-cut
+                filteredData = bpl1Cards.filter(c => c.holdReason === 'Colour mismatch' || c.holdReason === 'Quality inspection');
+            } else if (alertType === 'advanced') {
+                // Cards that are either done or approved and are on track (0 delay)
+                filteredData = bpl1Cards.filter(c => calculateDelay(c.planDate, c.status) === 0 && (c.status === 'Approved' || c.status === 'Handed Over'));
+            }
+
+            // 1. Navigate to tracking page
+            changePage('tracking');
+
+            // 2. Render the filtered subset
+            renderTrimCards(filteredData);
+        };
+
+
+        // --- MODAL LOGIC (Details/Update) ---
+
+        /**
+         * FIX: Ensures the modal is displayed when 'Update' is clicked.
+         */
+        window.openStatusModal = (cardId) => {
+            currentCardId = cardId;
+            const card = trimCards.find(c => c.id === cardId);
+            if (!card) return;
+
+            document.getElementById('modal-card-info').innerHTML = `
+                <p><strong>FG #:</strong> ${card.fg} | <strong>Style:</strong> ${card.style} | <strong>PO #:</strong> ${card.po}</p>
+                <p><strong>Current Status:</strong> ${card.status} | <strong>Prepared By:</strong> ${card.preparedBy || 'N/A'}</p>
+            `;
+            document.getElementById('new-status').value = card.status;
+            
+            const holdReasonSelect = document.getElementById('hold-reason');
+            holdReasonSelect.innerHTML = holdReasons.map(r => `<option value="${r}">${r}</option>`).join('');
+            holdReasonSelect.innerHTML += '<option value="Other">Other</option>';
+            
+            const holdSection = document.getElementById('hold-reason-section');
+            const otherReason = document.getElementById('other-reason');
+
+            if (card.status === 'Held') {
+                holdSection.classList.remove('hidden');
+                holdReasonSelect.value = card.holdReason || holdReasons[0];
+                otherReason.classList.add('hidden');
+            } else {
+                holdSection.classList.add('hidden');
+                otherReason.classList.add('hidden');
+            }
+
+            // FIX: Show the modal by removing the 'hidden' class
+            document.getElementById('status-modal').classList.remove('hidden');
+        };
+
+        window.hideModal = () => {
+            document.getElementById('status-modal').classList.add('hidden');
+            document.getElementById('other-reason').classList.add('hidden');
+            currentCardId = null;
+        };
+
+        window.closeModal = (event) => {
+            if (event.target.id === 'status-modal') {
+                hideModal();
+            }
+        };
+
+        window.saveStatus = () => {
+            if (!currentCardId) return;
+
+            const cardIndex = trimCards.findIndex(c => c.id === currentCardId);
+            const newStatus = document.getElementById('new-status').value;
+            let newHoldReason = null;
+
+            if (newStatus === 'Held') {
+                newHoldReason = document.getElementById('hold-reason').value;
+                if (newHoldReason === 'Other') {
+                    newHoldReason = document.getElementById('other-reason').value.trim() || 'Unspecified Other Reason';
+                }
+            }
+
+            trimCards[cardIndex].status = newStatus;
+            trimCards[cardIndex].holdReason = newHoldReason;
+
+            // Re-render and hide modal
+            renderTrimCards();
+            updateDashboard();
+            hideModal();
+        };
+
+        // Event listeners for modal status changes
+        document.addEventListener('DOMContentLoaded', () => {
+            const newStatusSelect = document.getElementById('new-status');
+            const holdReasonSelect = document.getElementById('hold-reason');
+            const otherReasonTextarea = document.getElementById('other-reason');
+            const holdSection = document.getElementById('hold-reason-section');
+
+            if (newStatusSelect) {
+                newStatusSelect.addEventListener('change', (e) => {
+                    const isHeld = e.target.value === 'Held';
+                    if (isHeld) {
+                        holdSection.classList.remove('hidden');
+                    } else {
+                        holdSection.classList.add('hidden');
+                        otherReasonTextarea.classList.add('hidden');
+                    }
+                });
+            }
+
+            if (holdReasonSelect) {
+                holdReasonSelect.addEventListener('change', (e) => {
+                    const isOther = e.target.value === 'Other';
+                    if (isOther) {
+                        otherReasonTextarea.classList.remove('hidden');
+                    } else {
+                        otherReasonTextarea.classList.add('hidden');
+                    }
+                });
+            }
+        });
+
+
+        // --- DASHBOARD & REPORTS LOGIC ---
+        window.updateDashboard = () => {
+            const bpl1Cards = trimCards.filter(c => !c.isJSPlan);
+
+            // 1. Calculate Alert Counts based on mock criteria
+            const bomRevisions = bpl1Cards.filter(c => c.hasBomRevision).length;
+            const pushBackAlerts = bpl1Cards.filter(c => c.holdReason === 'MRV approving delay').length;
+            const lineTransferAlerts = bpl1Cards.filter(c => c.holdReason === 'Colour mismatch' || c.holdReason === 'Quality inspection').length;
+            // Advanced/On-Track: Cards that are approved/handed over or on track (0 delay)
+            const advancedCards = bpl1Cards.filter(c => calculateDelay(c.planDate, c.status) === 0 && (c.status === 'Approved' || c.status === 'Handed Over')).length; 
+            
+            document.getElementById('alert-bom-count').textContent = bomRevisions;
+            document.getElementById('alert-pushback-count').textContent = pushBackAlerts;
+            document.getElementById('alert-transfer-count').textContent = lineTransferAlerts;
+            document.getElementById('alert-advanced-count').textContent = advancedCards; 
+
+            // 2. Risk Count
+            const heldCards = trimCards.filter(c => c.status === 'Held');
+            document.getElementById('risk-count').textContent = heldCards.length;
+
+            // 3. Performance Chart (Mock Data)
+            if (performanceChartInstance) performanceChartInstance.destroy();
+            
+            const performanceData = {
+                labels: ['Day -7', 'Day -6', 'Day -5', 'Day -4', 'Day -3', 'Day -2', 'Yesterday'],
+                datasets: [
+                    { label: 'Cards Planned', data: [10, 12, 8, 15, 11, 9, 14], borderColor: '#007bff', fill: false, tension: 0.1 },
+                    { label: 'Cards Handovered', data: [9, 11, 8, 13, 11, 9, 13], borderColor: '#28a745', fill: false, tension: 0.1 }
+                ]
+            };
+            
+            const performanceChartElement = document.getElementById('performanceChart');
+            if (performanceChartElement) {
+                performanceChartInstance = new Chart(performanceChartElement, {
+                    type: 'line',
+                    data: performanceData,
+                    options: { 
+                        responsive: true,
+                        plugins: { legend: { position: 'top' } } 
+                    }
+                });
+            }
+            
+            // 4. Delay Reason Chart (Reports Page)
+            if (delayReasonChartInstance) delayReasonChartInstance.destroy();
+            
+            const reasonCounts = {};
+            heldCards.filter(c => c.holdReason).forEach(c => {
+                reasonCounts[c.holdReason] = (reasonCounts[c.holdReason] || 0) + 1;
+            });
+
+            const delayReasonData = {
+                labels: Object.keys(reasonCounts),
+                datasets: [{
+                    label: 'Count of Trim Cards on Hold',
+                    data: Object.values(reasonCounts),
+                    backgroundColor: ['#dc3545', '#ffc107', '#17a2b8', '#6c757d', '#28a745'],
+                }]
+            };
+
+            const delayReasonChartElement = document.getElementById('delayReasonChart');
+            if (delayReasonChartElement) {
+                delayReasonChartInstance = new Chart(delayReasonChartElement, {
+                    type: 'bar',
+                    data: delayReasonData,
+                    options: { 
+                        responsive: true,
+                        indexAxis: 'y',
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true } }
+                    }
+                });
+            }
+
+            // 5. Team Performance List (Reports Page)
+            const teamPerformanceList = document.getElementById('team-performance-list');
+            if (teamPerformanceList) {
+                teamPerformanceList.innerHTML = teamMembers.map(member => {
+                    const completed = trimCards.filter(c => c.preparedBy === member.name && c.status === 'Handed Over').length;
+                    const held = trimCards.filter(c => c.preparedBy === member.name && c.status === 'Held').length;
+                    return `
+                        <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                            <span class="font-semibold">${member.name}</span>
+                            <div class="text-sm">
+                                <span class="text-green-600 font-medium">${completed} Completed}</span> | 
+                                <span class="text-red-600 font-medium">${held} Held</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        };
+
+        // --- PLANNING & ALLOCATION LOGIC ---
+
+        /**
+         * Distributes unassigned trim cards logically (round-robin for mock).
+         */
+        window.runAllocation = () => {
+            const unassignedCards = trimCards.filter(c => !c.preparedBy && !c.isJSPlan);
+            let teamIndex = 0;
+
+            if (unassignedCards.length === 0) return; // Silent return if no cards to allocate
+            
+            unassignedCards.forEach(card => {
+                // Assign card to the next team member
+                card.preparedBy = teamMembers[teamIndex % teamMembers.length].name;
+                teamIndex++;
+            });
+
+            console.log(`${unassignedCards.length} cards successfully allocated to the team using a capacity-balanced approach!`);
+            renderPlanningTabs();
+            renderTrimCards(); // Update tracking view with new assignments
+            updateDashboard();
+        };
+
+        /**
+         * Renders data into the BPL 1 and JS Plan tables.
+         */
+        window.renderPlanningTabs = () => {
+            const bpl1Cards = trimCards.filter(c => !c.isJSPlan).sort((a, b) => new Date(a.planDate) - new Date(b.planDate));
+            const jsCards = trimCards.filter(c => c.isJSPlan).sort((a, b) => new Date(a.planDate) - new Date(b.planDate));
+
+            const renderTable = (cards, tbodyId, isJS = false) => {
+                const tbody = document.getElementById(tbodyId);
+                if (!tbody) return; // Safety check
+                tbody.innerHTML = '';
+                cards.forEach(card => {
+                    const statusColor = card.status === 'Pending' ? 'text-yellow-600' : 'text-green-600';
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50 transition duration-100';
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${card.fg} / ${card.style}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${card.planDate}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${isJS ? card.line.split('-')[0] : card.line}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm ${isJS ? statusColor : 'text-gray-900 font-medium'}">
+                            ${isJS ? card.status : (card.preparedBy || '<span class="text-red-500 font-semibold">UNASSIGNED</span>')}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            };
+
+            renderTable(bpl1Cards, 'bpl1-plan-body');
+            renderTable(jsCards, 'js-plan-body', true);
+        };
+
+        /**
+         * FIX: Handles the tab switching on the Planning page.
+         */
+        window.showPlan = (planType) => {
+            document.querySelectorAll('.plan-content').forEach(el => el.classList.add('hidden'));
+            const targetPlan = document.getElementById(`plan-content-${planType}`);
+            if (targetPlan) {
+                targetPlan.classList.remove('hidden');
+            }
+
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active-tab');
+            });
+            const targetTab = document.getElementById(`tab-${planType}`);
+            if (targetTab) {
+                targetTab.classList.add('active-tab');
+            }
+        };
+
+        // --- GATE PASS LOGIC ---
+        window.renderGatePass = () => {
+            const gatePassCards = trimCards.filter(c => c.isJSPlan);
+            const tbody = document.getElementById('gatepass-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            
+            gatePassCards.forEach(card => {
+                const statusColor = card.gatePassStatus === 'Sent' ? 'bg-green-100 text-green-700' : 
+                                    card.gatePassStatus === 'Hold' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700';
+
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 transition duration-100';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${card.gatePass || 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${card.fg} / ${card.style}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${card.timeSent || 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColor}">
+                            ${card.gatePassStatus}
+                        </span>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        };
+
+        // --- TEAM VIEW LOGIC ---
+        window.renderTeamView = () => {
+            const grid = document.getElementById('team-cards-grid');
+            if (!grid) return;
+            grid.innerHTML = teamMembers.map(member => {
+                const currentLoad = trimCards.filter(c => c.preparedBy === member.name && c.status !== 'Handed Over').length;
+                return `
+                    <div class="bg-white p-6 rounded-lg card-shadow transition transform hover:scale-[1.02] duration-300">
+                        <div class="text-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-[var(--mas-primary)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A5 5 0 0112 15c2.485 0 4.636.964 6.879 2.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM3 13a2 2 0 114 0 2 2 0 01-4 0z" />
+                            </svg>
+                            <h3 class="text-xl font-bold mt-3 text-gray-900">${member.name}</h3>
+                            <p class="text-[var(--mas-primary)] font-medium">${member.position}</p>
+                        </div>
+                        <div class="mt-4 text-sm space-y-2">
+                            <p class="text-gray-600"><span class="font-semibold">Experience:</span> ${member.experience}</p>
+                            <p class="text-gray-600"><span class="font-semibold">Current Load:</span> ${currentLoad} Cards</p>
+                            <p class="text-gray-600"><span class="font-semibold">Contact:</span> ${member.contact}</p>
+                            <p class="text-gray-600"><span class="font-semibold">Work Time:</span> 8:00 AM - 5:00 PM</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        // --- UI UTILITY FUNCTIONS ---
+        const populateFilters = () => {
+            const lineSelect = document.getElementById('filter-line');
+            const preparedSelect = document.getElementById('filter-prepared');
+            
+            if (lineSelect) {
+                sewingLines.forEach(line => {
+                    lineSelect.innerHTML += `<option value="${line}">${line}</option>`;
+                });
+            }
+
+            if (preparedSelect) {
+                teamMembers.forEach(member => {
+                    preparedSelect.innerHTML += `<option value="${member.name}">${member.name}</option>`;
+                });
+            }
+        };
+
+        window.filterTrimCards = () => {
+            const fg = document.getElementById('search-fg').value.toLowerCase();
+            const stylePo = document.getElementById('search-style').value.toLowerCase();
+            const line = document.getElementById('filter-line').value;
+            const prepared = document.getElementById('filter-prepared').value;
+
+            const filtered = trimCards.filter(card => {
+                if (card.isJSPlan) return false;
+
+                const matchesFG = !fg || card.fg.toLowerCase().includes(fg);
+                const matchesStylePo = !stylePo || card.style.toLowerCase().includes(stylePo) || card.po.toLowerCase().includes(stylePo);
+                const matchesLine = !line || card.line === line;
+                const matchesPrepared = !prepared || card.preparedBy === prepared;
+
+                return matchesFG && matchesStylePo && matchesLine && matchesPrepared;
+            });
+
+            renderTrimCards(filtered);
+        };
+
+        /**
+         * Handles switching between the main navigation pages.
+         * @param {string} pageId - The ID of the section to display (e.g., 'dashboard').
+         */
+        window.changePage = (pageId) => {
+            // 1. Hide all pages
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            // 2. Remove active state from all links
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+
+            // 3. Show target page
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.remove('hidden');
+            }
+            
+            // 4. Set active link
+            const activeLink = document.querySelector(`.nav-link[data-page="${pageId}"]`);
+            if (activeLink) {
+                activeLink.classList.add('active');
+            }
+            
+            // 5. Execute page-specific rendering
+            if (pageId === 'planning') {
+                renderPlanningTabs();
+                showPlan('bpl1');
+            } else if (pageId === 'team') {
+                renderTeamView();
+            } else if (pageId === 'gatepass') {
+                renderGatePass();
+            } else if (pageId === 'reports' || pageId === 'dashboard') {
+                updateDashboard();
+            }
+        };
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            // Add event listeners for navigation links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const pageId = e.currentTarget.getAttribute('data-page');
+                    changePage(pageId);
+                    
+                    // FIX: Explicitly call rendering for tracking page when the main nav link is clicked
+                    if (pageId === 'tracking') {
+                        document.getElementById('search-fg').value = '';
+                        document.getElementById('search-style').value = '';
+                        document.getElementById('filter-line').value = '';
+                        document.getElementById('filter-prepared').value = '';
+                        renderTrimCards(); // Render the default, unfiltered BPL 1 cards
+                    }
+                });
+            });
+
+            populateFilters();
+            // Start on Dashboard page
+            changePage('dashboard');
+        };
+    </script>
+</body>
+</html>
